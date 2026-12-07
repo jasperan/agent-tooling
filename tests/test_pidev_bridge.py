@@ -119,3 +119,40 @@ class TestRpcToolRegistration:
         sent = json.loads(FakeProc.stdin.written[0])
         assert sent["params"]["arguments"] == {"text": "hi"}
         bridge._rpc_process = None
+
+    @pytest.mark.parametrize(
+        "input_schema, expected",
+        [
+            # JSON Schema allows boolean property schemas; they carry no type.
+            (
+                {"properties": {"loose": True, "typed": {"type": "boolean"}}},
+                {"loose": "string", "typed": "boolean"},
+            ),
+            ({"properties": None}, {}),
+            (None, {}),
+        ],
+        ids=["boolean-property-schema", "null-properties", "no-input-schema"],
+    )
+    def test_imported_rpc_tool_tolerates_loose_input_schemas(self, input_schema, expected):
+        """Schemas that are valid JSON Schema but not plain dicts must not break registration or calls."""
+        from agent_tooling.tools.registry import ToolRegistry
+
+        class FakeProc:
+            stdin = None
+            stdout = None
+
+            def poll(self):
+                return None
+
+        bridge = PiDevBridge()
+        bridge._rpc_process = FakeProc()
+        spec = {"name": "loose_probe", "description": "probe"}
+        if input_schema is not None:
+            spec["inputSchema"] = input_schema
+        try:
+            bridge._register_rpc_tool(spec)
+            params = ToolRegistry.get("pidev_loose_probe").get_parameters()
+            assert {p.name: p.type for p in params} == expected
+        finally:
+            bridge._rpc_process = None
+            ToolRegistry.unregister("pidev_loose_probe")
