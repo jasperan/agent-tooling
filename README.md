@@ -195,7 +195,7 @@ When OpenHands SDK is installed, all providers are available through its provide
 
 ### Local Muse-Glimmer
 
-Muse-Glimmer is a text-only reasoning model served behind an OpenAI-compatible API. It needs its own server (ExLlamaV3 through TabbyAPI, about 8.7 GB of free GPU memory); see the [model page](https://huggingface.co/oracomputing/Muse-Glimmer-1.5-30B-Ora-1.9bpw-OR). It is not an Ollama model, does not run in llama.cpp, and has no embeddings.
+Muse-Glimmer is a text-only reasoning model served behind an OpenAI-compatible API. It needs its own server (ExLlamaV3 through TabbyAPI, about 8.7 GB of free GPU memory); see the [model page](https://huggingface.co/oracomputing/Muse-Glimmer-1.5-30B-Ora-1.9bpw-OR). Add `--served-model-name muse-glimmer --port 8020 --disable-auth true --max-seq-len 32768` to the model page's TabbyAPI start command, and keep it on `127.0.0.1`, because it has no login. It is not an Ollama model, does not run in llama.cpp, and has no embeddings.
 
 Use the `openai/muse-glimmer` preset. The default endpoint is `http://127.0.0.1:8020/v1` with model `muse-glimmer` and no API key. Pass `base_url=` to `BaseAgent` or set `MUSE_GLIMMER_BASE_URL` to change the URL. The preset uses a 600 s timeout, `max_tokens=4096` and `reasoning_effort="low"`; thinking stays in `reasoning_content` and is not returned as the answer. If thinking uses all of `max_tokens`, the client returns a clear error instead of an empty answer.
 
