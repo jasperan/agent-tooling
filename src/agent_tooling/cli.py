@@ -514,7 +514,7 @@ def main():
     parser.add_argument("--demo-json", action="store_true", help="Output demo results as JSON")
     parser.add_argument("--verbose", "-v", action="store_true", help="Verbose output (show tool calls/results)")
     parser.add_argument("--model", metavar="PROVIDER/MODEL",
-                        help="LLM model (e.g., ollama/qwen3-coder, anthropic/claude-sonnet-4-20250514)")
+                        help="LLM model (e.g., ollama/qwen3-coder, openai/muse-glimmer, anthropic/claude-sonnet-4-20250514)")
     parser.add_argument("--workspace", "-w", metavar="TYPE",
                         help="Execution workspace: local (default), docker, remote:URL")
     parser.add_argument("--bridge", metavar="SYSTEM",
@@ -540,6 +540,7 @@ def main():
             ("ollama/*", "Local Ollama models (default)", "OLLAMA_BASE_URL"),
             ("anthropic/*", "Anthropic API (Claude)", "ANTHROPIC_API_KEY"),
             ("openai/*", "OpenAI API (GPT)", "OPENAI_API_KEY"),
+            ("openai/muse-glimmer", "Local Muse-Glimmer (OpenAI-compatible server)", "MUSE_GLIMMER_BASE_URL"),
             ("google/*", "Google AI (Gemini)", "GOOGLE_API_KEY"),
             ("mistral/*", "Mistral AI", "MISTRAL_API_KEY"),
             ("groq/*", "Groq (fast inference)", "GROQ_API_KEY"),
@@ -547,7 +548,7 @@ def main():
         for p, desc, env in providers:
             table.add_row(p, desc, env)
         console.print(table)
-        console.print("\n[dim]Providers beyond ollama/anthropic require OpenHands SDK:[/dim]")
+        console.print("\n[dim]Providers other than ollama, anthropic and openai/muse-glimmer require OpenHands SDK:[/dim]")
         console.print("[dim]  pip install agent-tooling-layer[openhands][/dim]")
         return
     elif args.bridge:
