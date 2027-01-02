@@ -141,6 +141,7 @@ uv add --extra openhands <package>
 agent-tooling --chat --model ollama/qwen3-coder
 agent-tooling --chat --model anthropic/claude-sonnet-4-20250514
 agent-tooling --chat --model openai/gpt-4o
+agent-tooling --chat --model openai/muse-glimmer
 
 # Chat with Docker sandboxing
 agent-tooling --chat --workspace docker
@@ -183,25 +184,35 @@ agent = BaseAgent(model="mistral/mistral-large-latest")
 # Groq (fast inference)
 agent = BaseAgent(model="groq/llama-3.3-70b-versatile")
 
+# Local Muse-Glimmer (OpenAI-compatible server on 127.0.0.1:8020)
+agent = BaseAgent(model="openai/muse-glimmer")
+
 # Interactive chat session
 agent.run_interactive()
 ```
 
-When OpenHands SDK is installed, all providers are available through its provider-agnostic `LLM` class. Without it, Ollama and Anthropic still work via the built-in Anthropic SDK fallback.
+When OpenHands SDK is installed, all providers are available through its provider-agnostic `LLM` class. Without it, Ollama and Anthropic still work via the built-in Anthropic SDK fallback, and `openai/muse-glimmer` works through its own OpenAI-compatible client.
+
+### Local Muse-Glimmer
+
+Muse-Glimmer is a text-only reasoning model served behind an OpenAI-compatible API. It needs its own server (ExLlamaV3 through TabbyAPI, about 8.7 GB of free GPU memory); see the [model page](https://huggingface.co/oracomputing/Muse-Glimmer-1.5-30B-Ora-1.9bpw-OR). Add `--served-model-name muse-glimmer --port 8020 --disable-auth true --max-seq-len 32768` to the model page's TabbyAPI start command, and keep it on `127.0.0.1`, because it has no login. It is not an Ollama model, does not run in llama.cpp, and has no embeddings.
+
+Use the `openai/muse-glimmer` preset. The default endpoint is `http://127.0.0.1:8020/v1` with model `muse-glimmer` and no API key. Pass `base_url=` to `BaseAgent` or set `MUSE_GLIMMER_BASE_URL` to change the URL. The preset uses a 600 s timeout, `max_tokens=4096` and `reasoning_effort="low"`; thinking stays in `reasoning_content` and is not returned as the answer. If thinking uses all of `max_tokens`, the client returns a clear error instead of an empty answer.
 
 ```
 $ agent-tooling --providers
 
-┌──────────────┬────────────────────────────┬──────────────────┐
-│ Provider     │ Description                │ Env Variable     │
-├──────────────┼────────────────────────────┼──────────────────┤
-│ ollama/*     │ Local Ollama models        │ OLLAMA_BASE_URL  │
-│ anthropic/*  │ Anthropic API (Claude)     │ ANTHROPIC_API_KEY │
-│ openai/*     │ OpenAI API (GPT)           │ OPENAI_API_KEY   │
-│ google/*     │ Google AI (Gemini)         │ GOOGLE_API_KEY   │
-│ mistral/*    │ Mistral AI                 │ MISTRAL_API_KEY  │
-│ groq/*       │ Groq (fast inference)      │ GROQ_API_KEY     │
-└──────────────┴────────────────────────────┴──────────────────┘
+┌──────────────────────┬──────────────────────────────────────────────┬───────────────────────┐
+│ Provider             │ Description                                  │ Env Variable          │
+├──────────────────────┼──────────────────────────────────────────────┼───────────────────────┤
+│ ollama/*             │ Local Ollama models (default)                │ OLLAMA_BASE_URL       │
+│ anthropic/*          │ Anthropic API (Claude)                       │ ANTHROPIC_API_KEY     │
+│ openai/*             │ OpenAI API (GPT)                             │ OPENAI_API_KEY        │
+│ openai/muse-glimmer  │ Local Muse-Glimmer (OpenAI-compatible server) │ MUSE_GLIMMER_BASE_URL │
+│ google/*             │ Google AI (Gemini)                           │ GOOGLE_API_KEY        │
+│ mistral/*            │ Mistral AI                                   │ MISTRAL_API_KEY       │
+│ groq/*               │ Groq (fast inference)                        │ GROQ_API_KEY          │
+└──────────────────────┴──────────────────────────────────────────────┴───────────────────────┘
 ```
 
 ### Sandboxed Execution via Docker
@@ -661,6 +672,7 @@ The tool is immediately available in the registry, MCP server, HTTP API, and any
 | Issue | Fix |
 |-------|-----|
 | Provider not available | Install OpenHands SDK: `pip install agent-tooling-layer[openhands]` |
+| Muse-Glimmer connection fails | Start its local OpenAI-compatible server; set `MUSE_GLIMMER_BASE_URL` if it is not at `http://127.0.0.1:8020/v1` |
 | Docker workspace fails | Install Docker extras: `pip install agent-tooling-layer[docker]` |
 | Pi-dev bridge imports nothing | Start pi-dev in RPC mode: `npx pi --mode rpc` |
 | Tool not found | Ensure the tool module is imported before use |

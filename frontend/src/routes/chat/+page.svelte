@@ -9,7 +9,8 @@
   const providers = [
     { id: 'ollama', name: 'Ollama', models: ['qwen3-coder', 'mistral-small3.2', 'llama3.2'] },
     { id: 'anthropic', name: 'Anthropic', models: ['claude-sonnet-4', 'claude-opus-4'] },
-    { id: 'openai', name: 'OpenAI', models: ['gpt-4o', 'gpt-4-turbo', 'gpt-3.5-turbo'] }
+    { id: 'openai', name: 'OpenAI', models: ['gpt-4o', 'gpt-4-turbo', 'gpt-3.5-turbo'] },
+    { id: 'muse', name: 'Muse-Glimmer', models: ['muse-glimmer'] }
   ];
 
   $: currentProvider = providers.find((p) => p.id === selectedProvider);

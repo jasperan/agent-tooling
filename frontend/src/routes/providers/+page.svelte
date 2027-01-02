@@ -24,6 +24,13 @@
       env: 'OPENAI_API_KEY'
     },
     {
+      name: 'Muse-Glimmer',
+      models: ['muse-glimmer'],
+      status: 'down',
+      color: 'openai',
+      env: 'MUSE_GLIMMER_BASE_URL'
+    },
+    {
       name: 'Google',
       models: ['gemini-pro', 'gemini-1.5-pro', 'gemini-1.5-flash'],
       status: 'up',
@@ -107,6 +114,7 @@
 agent-tooling --chat --model ollama/qwen3-coder
 agent-tooling --chat --model anthropic/claude-sonnet-4
 agent-tooling --chat --model openai/gpt-4o
+agent-tooling --chat --model openai/muse-glimmer
 
 # list all providers
 agent-tooling --providers</pre>

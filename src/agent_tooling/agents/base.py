@@ -11,11 +11,16 @@ from typing import Any, Dict, List, Optional
 from rich.console import Console
 from rich.markdown import Markdown
 
-from agent_tooling.tools.registry import ToolRegistry
+from agent_tooling.agents.logger import SessionLogger
+from agent_tooling.agents.muse import (
+    DEFAULT_MAX_TOKENS,
+    MUSE_GLIMMER_MODEL,
+    MuseGlimmerClient,
+)
 from agent_tooling.tools.base import BaseTool, ToolResult
+from agent_tooling.tools.registry import ToolRegistry
 from agent_tooling.workspace.base import Workspace
 from agent_tooling.workspace.local import LocalWorkspace
-from agent_tooling.agents.logger import SessionLogger
 
 try:
     from openhands.sdk import LLM
@@ -33,6 +38,7 @@ class BaseAgent:
         - "ollama/qwen3-coder" (default)
         - "anthropic/claude-sonnet-4-20250514"
         - "openai/gpt-4o"
+        - "openai/muse-glimmer" (local Muse-Glimmer OpenAI-compatible server)
     """
 
     def __init__(
@@ -45,12 +51,14 @@ class BaseAgent:
         console: Optional[Console] = None,
         verbose: bool = True,
         base_url: Optional[str] = None,
+        max_tokens: int = DEFAULT_MAX_TOKENS,
     ):
         self.model = model or os.environ.get("AGENT_MODEL", "ollama/qwen3-coder")
         self.workspace = workspace or LocalWorkspace()
         self.verbose = verbose
         self.console = console or Console()
-        self._ollama_base_url = base_url
+        self._base_url = base_url
+        self.max_tokens = max_tokens
 
         # Parse provider/model
         if "/" in self.model:
@@ -98,13 +106,21 @@ class BaseAgent:
 
     def _init_client(self):
         """Initialize the LLM client based on provider."""
+        if self._provider == "ollama" and self._model_name == MUSE_GLIMMER_MODEL:
+            raise ValueError(
+                "Muse-Glimmer is not an Ollama model. Use model='openai/muse-glimmer' "
+                "with a local OpenAI-compatible server."
+            )
+        if self._provider == "openai" and self._model_name == MUSE_GLIMMER_MODEL:
+            self._client = MuseGlimmerClient(base_url=self._base_url)
+            return
         if HAS_OPENHANDS_SDK:
             self._client = LLM(model=self.model)
         else:
             import anthropic
             if self._provider == "ollama":
                 base_url = (
-                    self._ollama_base_url
+                    self._base_url
                     or os.environ.get("OLLAMA_BASE_URL", "http://localhost:11434")
                 )
                 self._client = anthropic.Anthropic(
@@ -163,7 +179,7 @@ class BaseAgent:
             try:
                 response = self._client.messages.create(
                     model=self._model_name,
-                    max_tokens=4096,
+                    max_tokens=self.max_tokens,
                     system=self.system_prompt,
                     tools=tools_schema,
                     messages=self.messages,
